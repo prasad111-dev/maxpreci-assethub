@@ -232,6 +232,55 @@ function serialConflictError(e: unknown): never {
 }
 
 /* ------------------------------------------------------------------ */
+/* Employee portal login (created together with the employee record)   */
+/* ------------------------------------------------------------------ */
+
+const portalLoginSchema = z.object({
+  username: z
+    .string()
+    .min(3, "Portal username must be at least 3 characters.")
+    .max(40, "Portal username must be at most 40 characters.")
+    .regex(/^[a-zA-Z0-9._-]+$/, "Portal username may contain letters, numbers, dots, dashes and underscores (no spaces)."),
+  password: z.string().min(8, "Portal password must be at least 8 characters.").max(200),
+});
+
+/** Returns the optional portal login supplied with an employee form, or null when both fields are blank. */
+function parsePortalLogin(raw: unknown): { username: string; password: string } | null {
+  const data = (raw ?? {}) as Record<string, unknown>;
+  const username = typeof data.portalUsername === "string" ? data.portalUsername.trim() : "";
+  const password = typeof data.portalPassword === "string" ? data.portalPassword : "";
+  if (!username && !password) return null;
+  if (!username) throw new BusinessRuleError("Enter a portal username to create the employee login, or leave both portal fields blank.");
+  if (!password) throw new BusinessRuleError("Enter a temporary portal password (at least 8 characters).");
+  return portalLoginSchema.parse({ username, password });
+}
+
+async function createEmployeePortalLogin(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  employee: { id: string; employeeCode: string; fullName: string },
+  login: { username: string; password: string },
+) {
+  const dup = await tx.user.findUnique({ where: { username: login.username }, select: { id: true } });
+  if (dup) throw new BusinessRuleError(`The username “${login.username}” is already taken. Choose another portal username.`);
+  const user = await tx.user.create({
+    data: {
+      username: login.username,
+      fullName: employee.fullName,
+      passwordHash: hashPassword(login.password),
+      role: Role.EMPLOYEE,
+    },
+  });
+  await tx.employee.update({ where: { id: employee.id }, data: { userId: user.id } });
+  await audit(tx, actor, "USER_CREATED", "User", user.id, {
+    username: user.username,
+    role: user.role,
+    employeeCode: employee.employeeCode,
+  });
+  return user;
+}
+
+/* ------------------------------------------------------------------ */
 /* Assets                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -444,6 +493,7 @@ export async function changeAssetStatus(actor: Actor, raw: unknown) {
 export async function createEmployee(actor: Actor, raw: unknown) {
   requireAdmin(actor);
   const input = employeeInput.parse(raw);
+  const portalLogin = parsePortalLogin(raw);
   try {
     return await serializable(async (tx) => {
       const latest = await tx.employee.findFirst({
@@ -467,6 +517,9 @@ export async function createEmployee(actor: Actor, raw: unknown) {
         fullName: employee.fullName,
         department: employee.department,
       });
+      if (portalLogin) {
+        await createEmployeePortalLogin(tx, actor, employee, portalLogin);
+      }
       return employee;
     });
   } catch (e) {
@@ -479,9 +532,16 @@ export async function updateEmployee(actor: Actor, employeeId: string, raw: unkn
   const data = raw as Record<string, unknown>;
   const input = employeeInput.parse(raw);
   const active = data.active === true;
+  const portalLogin = parsePortalLogin(raw);
   return serializable(async (tx) => {
     const existing = await tx.employee.findUnique({ where: { id: employeeId } });
     if (!existing) throw new BusinessRuleError("Employee not found.");
+    if (portalLogin) {
+      if (existing.userId) {
+        throw new BusinessRuleError("This employee already has a portal login. Change its password in Administration → User accounts.");
+      }
+      if (!active) throw new BusinessRuleError("Reactivate the employee before creating a portal login.");
+    }
     if (existing.active && !active) {
       const open = await tx.assignment.count({ where: { employeeId, returnedAt: null } });
       if (open > 0) throw new BusinessRuleError("Return this employee's open assets before marking them inactive.");
@@ -505,6 +565,9 @@ export async function updateEmployee(actor: Actor, employeeId: string, raw: unkn
       active,
       fullName: updated.fullName,
     });
+    if (portalLogin) {
+      await createEmployeePortalLogin(tx, actor, updated, portalLogin);
+    }
     return updated;
   });
 }

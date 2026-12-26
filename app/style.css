@@ -576,7 +576,7 @@ td.right, th.right { text-align: right; }
 .formgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
 .formgrid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.field.full, .formactions.full { grid-column: 1 / -1; }
+.field.full, .formactions.full, .fset.full { grid-column: 1 / -1; }
 .field label { font-size: 11.5px; font-weight: 600; color: #465465; }
 .field label em { color: #c0392b; font-style: normal; }
 .fieldhelp { font-size: 10.5px; color: #8492a3; }

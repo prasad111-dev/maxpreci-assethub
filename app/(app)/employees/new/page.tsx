@@ -17,7 +17,7 @@ export default async function NewEmployeePage() {
       <PageHeader
         eyebrow="Employees / New employee"
         title="Register employee"
-        subtitle="Enter directory details. An employee code (EMP-####) is generated automatically."
+        subtitle="Enter directory details and, if needed, create their Employee portal login. An employee code (EMP-####) is generated automatically."
         actions={
           <Link className="btn" href="/employees">
             Back to employees
@@ -44,6 +44,39 @@ export default async function NewEmployeePage() {
               <div className="field">
                 <label htmlFor="location">Location</label>
                 <input id="location" name="location" maxLength={120} placeholder="e.g. Pune HQ" />
+              </div>
+            </div>
+          </fieldset>
+          <fieldset className="fset">
+            <legend>
+              Employee portal login <span className="labelnote">(optional)</span>
+            </legend>
+            <div className="formgrid">
+              <div className="field">
+                <label htmlFor="portalUsername">Username</label>
+                <input
+                  id="portalUsername"
+                  name="portalUsername"
+                  minLength={3}
+                  maxLength={40}
+                  pattern="[A-Za-z0-9._\-]+"
+                  autoComplete="off"
+                  placeholder="e.g. prasad"
+                />
+                <span className="fieldhelp">The employee signs in with this username — letters, numbers, dots, dashes, no spaces.</span>
+              </div>
+              <div className="field">
+                <label htmlFor="portalPassword">Temporary password</label>
+                <input
+                  id="portalPassword"
+                  name="portalPassword"
+                  type="password"
+                  minLength={8}
+                  maxLength={200}
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                />
+                <span className="fieldhelp">Share it securely. Leave both fields blank to create the directory record without a login.</span>
               </div>
             </div>
           </fieldset>

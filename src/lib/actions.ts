@@ -143,6 +143,8 @@ export async function createEmployeeAction(_prev: ActionState, fd: FormData): Pr
     department: str(fd, "department"),
     email: str(fd, "email"),
     location: str(fd, "location"),
+    portalUsername: str(fd, "portalUsername"),
+    portalPassword: str(fd, "portalPassword"),
   };
   const res = await attempt(async () => createEmployee(await actor(), raw));
   if (!res.ok) return { error: res.error };
@@ -152,17 +154,24 @@ export async function createEmployeeAction(_prev: ActionState, fd: FormData): Pr
 
 export async function updateEmployeeAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const employeeId = str(fd, "employeeId");
+  const portalUsername = str(fd, "portalUsername").trim();
   const raw = {
     fullName: str(fd, "fullName"),
     department: str(fd, "department"),
     email: str(fd, "email"),
     location: str(fd, "location"),
     active: str(fd, "active") === "true",
+    portalUsername,
+    portalPassword: str(fd, "portalPassword"),
   };
   const res = await attempt(async () => updateEmployee(await actor(), employeeId, raw));
   if (!res.ok) return { error: res.error };
   refresh();
-  return { success: "Employee updated." };
+  return {
+    success: portalUsername
+      ? `Employee updated. Portal login “${portalUsername}” created — they can now sign in to “My Assets”.`
+      : "Employee updated.",
+  };
 }
 
 /* ----------------------------- Assignments ----------------------------- */

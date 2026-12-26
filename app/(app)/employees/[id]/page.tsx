@@ -68,10 +68,10 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                 <>
                   <code>{employee.user.username}</code> ({titleCase(employee.user.role)}) — can request returns from “My assets”
                 </>
+              ) : isAdmin ? (
+                <>Not linked yet — open <b>Edit employee details</b> below to create a portal login.</>
               ) : (
-                <>
-                  Not linked{isAdmin ? <> — create one in <Link href="/admin" className="stronglink">Administration</Link></> : null}
-                </>
+                <>Not linked — ask an administrator to create a portal login.</>
               )}
             </dd>
           </dl>
@@ -104,6 +104,41 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
                     <option value="false">Inactive — no new assignments</option>
                   </select>
                 </div>
+                {!employee.user && (
+                  <fieldset className="fset full">
+                    <legend>
+                      Employee portal login <span className="labelnote">(optional)</span>
+                    </legend>
+                    <div className="formgrid">
+                      <div className="field">
+                        <label htmlFor="ee-portal-username">Portal username</label>
+                        <input
+                          id="ee-portal-username"
+                          name="portalUsername"
+                          minLength={3}
+                          maxLength={40}
+                          pattern="[A-Za-z0-9._\-]+"
+                          autoComplete="off"
+                          placeholder="e.g. prasad"
+                        />
+                        <span className="fieldhelp">Creates a login so this employee can use the Employee portal.</span>
+                      </div>
+                      <div className="field">
+                        <label htmlFor="ee-portal-password">Temporary password</label>
+                        <input
+                          id="ee-portal-password"
+                          name="portalPassword"
+                          type="password"
+                          minLength={8}
+                          maxLength={200}
+                          autoComplete="new-password"
+                          placeholder="At least 8 characters"
+                        />
+                        <span className="fieldhelp">Leave both portal fields blank to save without a portal login.</span>
+                      </div>
+                    </div>
+                  </fieldset>
+                )}
                 <div className="formactions full">
                   <SubmitButton pendingText="Saving…">Save employee</SubmitButton>
                 </div>

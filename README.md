@@ -8,7 +8,7 @@ A full-stack, role-based company asset management portal built with **Next.js 15
 - **Role-based access on the server** — `ADMIN`, `ASSISTANT`, `EMPLOYEE`. Every server action resolves the actor from the session; the browser never supplies a role.
 - **Live dashboard** — real PostgreSQL counts (total assets, available stock, assigned, under repair, active employees), lifecycle distribution, pending return requests and recent audit events.
 - **Asset inventory** — create (auto `AST-0001` codes), search/filter, detail page, edit, assignment/maintenance/audit history, status transitions.
-- **Employee directory** — register (`EMP-0001` codes), edit, activate/deactivate (blocked while assets are still held), link to a portal login.
+- **Employee directory & portal logins** — register (`EMP-0001` codes), edit, activate/deactivate (blocked while assets are still held). An optional **portal username + temporary password** can be set while registering or editing an employee to create their Employee login (`role=EMPLOYEE`, linked to the employee record) in the same transaction; existing logins are managed in Administration → User accounts.
 - **Assignment desk** — issue only in-stock assets to active employees (serializable transaction prevents double assignment), capture condition/notes, return with condition/note, and see full history (never deleted).
 - **Return-for-repair workflow** — a damaged return can automatically open a maintenance record and move the asset to `Under Repair` in the same transaction.
 - **Maintenance** — open repair records, vendors, costs, completion outcomes (`In Stock` or `Retired`), full history.
