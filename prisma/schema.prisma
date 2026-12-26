@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ASSISTANT
+  EMPLOYEE
+}
+
+enum AssetStatus {
+  IN_STOCK
+  ASSIGNED
+  UNDER_REPAIR
+  RETIRED
+  DISPOSED
+}
+
+enum MaintenanceStatus {
+  OPEN
+  COMPLETED
+}
+
+model User {
+  id               String            @id @default(cuid())
+  username         String            @unique
+  fullName         String?
+  passwordHash     String
+  role             Role              @default(ASSISTANT)
+  active           Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  auditLogs        AuditLog[]
+  assignments      Assignment[]      @relation("IssuedBy")
+  sessions         Session[]
+  maintenanceOpen  MaintenanceRecord[] @relation("MaintenanceOpenedBy")
+  maintenanceClose MaintenanceRecord[] @relation("MaintenanceClosedBy")
+  employee         Employee?
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Employee {
+  id           String       @id @default(cuid())
+  employeeCode String       @unique
+  fullName     String
+  department   String
+  email        String?
+  location     String?
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  userId       String?      @unique
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignments  Assignment[]
+}
+
+model Asset {
+  id                 String              @id @default(cuid())
+  assetCode          String              @unique
+  name               String
+  category           String
+  brand              String?
+  model              String?
+  serialNumber       String?             @unique
+  purchaseDate       DateTime?
+  purchaseCost       Decimal?            @db.Decimal(12, 2)
+  location           String
+  status             AssetStatus         @default(IN_STOCK)
+  notes              String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  assignments        Assignment[]
+  maintenanceRecords MaintenanceRecord[]
+}
+
+model Assignment {
+  id                String    @id @default(cuid())
+  assetId           String
+  employeeId        String
+  issuedById        String
+  assignedAt        DateTime  @default(now())
+  issueCondition    String?
+  issueNote         String?
+  returnedAt        DateTime?
+  returnCondition   String?
+  returnNote        String?
+  returnRequestedAt DateTime?
+  returnRequestNote String?
+  asset             Asset     @relation(fields: [assetId], references: [id])
+  employee          Employee  @relation(fields: [employeeId], references: [id])
+  issuedBy          User      @relation("IssuedBy", fields: [issuedById], references: [id])
+
+  @@index([assetId, returnedAt])
+  @@index([employeeId, returnedAt])
+}
+
+model MaintenanceRecord {
+  id             String            @id @default(cuid())
+  assetId        String
+  openedById     String
+  closedById     String?
+  description    String
+  vendor         String?
+  cost           Decimal?          @db.Decimal(12, 2)
+  status         MaintenanceStatus @default(OPEN)
+  resolutionNote String?
+  openedAt       DateTime          @default(now())
+  closedAt       DateTime?
+  asset          Asset             @relation(fields: [assetId], references: [id])
+  openedBy       User              @relation("MaintenanceOpenedBy", fields: [openedById], references: [id])
+  closedBy       User?             @relation("MaintenanceClosedBy", fields: [closedById], references: [id])
+
+  @@index([assetId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+  user       User?    @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model Policy {
+  id                            Int      @id @default(1)
+  assistantCanAssign            Boolean  @default(false)
+  assistantCanRecordMaintenance Boolean  @default(false)
+  updatedAt                     DateTime @updatedAt
+}

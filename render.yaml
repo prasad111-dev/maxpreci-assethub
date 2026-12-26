@@ -1,0 +1,42 @@
+# Render Blueprint — Maxpreci AssetHub
+# Creates a free PostgreSQL database and a Node web service, wired together.
+# Deploy: https://render.com/deploy?repo=https://github.com/prasad111-dev/maxpreci-assethub
+#
+# On first boot the service syncs the Prisma schema and seeds the initial
+# accounts if the database is empty (see scripts/ensure-seed.js).
+
+databases:
+  - name: maxpreci-assethub-db
+    databaseName: assethub
+    user: assethub
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: maxpreci-assethub
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /login
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:render
+    envVars:
+      - key: NODE_VERSION
+        value: 20.20.2
+      - key: DATABASE_URL
+        fromDatabase:
+          name: maxpreci-assethub-db
+          property: connectionString
+      # Enter this when applying the blueprint. It becomes the `admin` password
+      # on first boot; leave blank to use the demo default (admin123).
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Optional: override the other seeded demo passwords.
+      - key: ASSISTANT_PASSWORD
+        sync: false
+      - key: EMPLOYEE_PASSWORD
+        sync: false
