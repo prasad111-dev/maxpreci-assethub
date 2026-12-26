@@ -17,7 +17,7 @@ export default async function NewEmployeePage() {
       <PageHeader
         eyebrow="Employees / New employee"
         title="Register employee"
-        subtitle="Enter directory details and, if needed, create their Employee portal login. An employee code (EMP-####) is generated automatically."
+        subtitle="Enter directory details and set up their Employee portal login. An employee code (EMP-####) is generated automatically."
         actions={
           <Link className="btn" href="/employees">
             Back to employees
@@ -48,35 +48,37 @@ export default async function NewEmployeePage() {
             </div>
           </fieldset>
           <fieldset className="fset">
-            <legend>
-              Employee portal login <span className="labelnote">(optional)</span>
-            </legend>
+            <legend>Employee portal login</legend>
             <div className="formgrid">
               <div className="field">
-                <label htmlFor="portalUsername">Username</label>
+                <label htmlFor="portalUsername">Username <em>*</em></label>
                 <input
                   id="portalUsername"
                   name="portalUsername"
+                  required
                   minLength={3}
                   maxLength={40}
                   pattern="[A-Za-z0-9._\-]+"
                   autoComplete="off"
                   placeholder="e.g. prasad"
+                  aria-describedby="portalUsernameHelp"
                 />
-                <span className="fieldhelp">The employee signs in with this username — letters, numbers, dots, dashes, no spaces.</span>
+                <span className="fieldhelp" id="portalUsernameHelp">Required. The employee signs in with this username — letters, numbers, dots, dashes, no spaces.</span>
               </div>
               <div className="field">
-                <label htmlFor="portalPassword">Temporary password</label>
+                <label htmlFor="portalPassword">Temporary password <em>*</em></label>
                 <input
                   id="portalPassword"
                   name="portalPassword"
                   type="password"
+                  required
                   minLength={8}
                   maxLength={200}
                   autoComplete="new-password"
                   placeholder="At least 8 characters"
+                  aria-describedby="portalPasswordHelp"
                 />
-                <span className="fieldhelp">Share it securely. Leave both fields blank to create the directory record without a login.</span>
+                <span className="fieldhelp" id="portalPasswordHelp">Required. At least 8 characters. Share it securely — the employee can change it later.</span>
               </div>
             </div>
           </fieldset>
@@ -85,7 +87,7 @@ export default async function NewEmployeePage() {
             <Link className="btn" href="/employees">
               Cancel
             </Link>
-            <span className="hint">New employee records are created as Active.</span>
+            <span className="hint">New employee records are created as Active with a portal login.</span>
           </div>
         </ActionForm>
       </section>

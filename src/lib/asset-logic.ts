@@ -244,13 +244,24 @@ const portalLoginSchema = z.object({
   password: z.string().min(8, "Portal password must be at least 8 characters.").max(200),
 });
 
-/** Returns the optional portal login supplied with an employee form, or null when both fields are blank. */
-function parsePortalLogin(raw: unknown): { username: string; password: string } | null {
+/**
+ * Returns the portal login supplied with an employee form.
+ * Registering an employee requires a portal login (required: true);
+ * editing an existing employee may leave both fields blank (returns null).
+ */
+function parsePortalLogin(raw: unknown, opts: { required?: boolean } = {}): { username: string; password: string } | null {
   const data = (raw ?? {}) as Record<string, unknown>;
   const username = typeof data.portalUsername === "string" ? data.portalUsername.trim() : "";
   const password = typeof data.portalPassword === "string" ? data.portalPassword : "";
-  if (!username && !password) return null;
-  if (!username) throw new BusinessRuleError("Enter a portal username to create the employee login, or leave both portal fields blank.");
+  if (!username && !password) {
+    if (opts.required) {
+      throw new BusinessRuleError(
+        "Enter a portal username and temporary password — every new employee must be registered with a portal login.",
+      );
+    }
+    return null;
+  }
+  if (!username) throw new BusinessRuleError("Enter a portal username for the employee portal login.");
   if (!password) throw new BusinessRuleError("Enter a temporary portal password (at least 8 characters).");
   return portalLoginSchema.parse({ username, password });
 }
@@ -493,7 +504,7 @@ export async function changeAssetStatus(actor: Actor, raw: unknown) {
 export async function createEmployee(actor: Actor, raw: unknown) {
   requireAdmin(actor);
   const input = employeeInput.parse(raw);
-  const portalLogin = parsePortalLogin(raw);
+  const portalLogin = parsePortalLogin(raw, { required: true });
   try {
     return await serializable(async (tx) => {
       const latest = await tx.employee.findFirst({
